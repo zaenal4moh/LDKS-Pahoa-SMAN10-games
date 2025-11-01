@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Decision Maze - Labirin Keputusan Pemimpin</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    #gameContainer {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      padding: 30px;
+      max-width: 800px;
+      width: 90%;
+      text-align: center;
+      transition: 0.3s;
+    }
+    h1 {
+      color: #6a1b9a;
+      font-weight: 700;
+    }
+    button {
+      background: #ba68c8;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      margin: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 1em;
+    }
+    button:hover {
+      background: #ab47bc;
+    }
+    #situation, #result {
+      background: #f3e5f5;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 15px 0;
+      font-size: 1.1em;
+    }
+    #scoreBoard {
+      font-weight: bold;
+      font-size: 1.2em;
+      color: #4a148c;
+      margin-top: 15px;
+    }
+    progress {
+      width: 100%;
+      height: 20px;
+      border-radius: 10px;
+      overflow: hidden;
+      appearance: none;
+    }
+    progress::-webkit-progress-bar {
+      background-color: #f3e5f5;
+    }
+    progress::-webkit-progress-value {
+      background-color: #ce93d8;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameContainer">
+    <h1>🌈 Decision Maze - Labirin Keputusan Pemimpin</h1>
+    <p><em>Jadilah pemimpin yang bijak! Setiap keputusanmu akan berdampak pada tim dan reputasimu.</em></p>
+    <progress id="progressBar" value="0" max="10"></progress>
+    <div id="situation"></div>
+    <div id="choices"></div>
+    <div id="result"></div>
+    <div id="scoreBoard">Skor: <span id="score">0</span></div>
+    <button id="nextBtn" style="display:none;" onclick="nextSituation()">➡️ Lanjutkan</button>
+  </div>
+
+  <script>
+    const situations = [
+      {
+        text: "Panitia OSIS berselisih karena jadwal acara bertabrakan dengan ujian sekolah.",
+        choices: [
+          { text: "Tetap jalankan acara sesuai jadwal.", result: "Kegiatan berlangsung tapi peserta berkurang drastis.", score: 5 },
+          { text: "Menunda acara setelah ujian.", result: "Acara sukses dan siswa lebih fokus, meski butuh penyesuaian ulang.", score: 20 },
+          { text: "Minta sekolah memajukan ujian.", result: "Guru menolak, tim kecewa.", score: 8 },
+          { text: "Kompromi: acara dikurangi durasinya.", result: "Semua setuju, tapi kualitas berkurang.", score: 10 },
+          { text: "Minta dua panitia menyiapkan opsi baru.", result: "Tim jadi kreatif dan lebih solid.", score: 15 }
+        ]
+      },
+      {
+        text: "Teman dekatmu tidak menjalankan tugas dan membuat acara kacau.",
+        choices: [
+          { text: "Menegurnya di depan semua anggota.", result: "Masalah selesai tapi hubungan renggang.", score: 8 },
+          { text: "Menegurnya secara pribadi dengan empati.", result: "Teman sadar dan memperbaiki diri.", score: 20 },
+          { text: "Laporkan ke pembina.", result: "Masalah tertangani tapi kepercayaan tim menurun.", score: 10 },
+          { text: "Abaikan kesalahan karena sudah biasa.", result: "Masalah terus berulang.", score: 3 },
+          { text: "Delegasikan tugas berikutnya dengan pendamping.", result: "Tanggung jawab mulai meningkat.", score: 15 }
+        ]
+      },
+      {
+        text: "Ada dua divisi OSIS yang berebut sorotan di media sosial sekolah.",
+        choices: [
+          { text: "Biarkan mereka bersaing agar kreatif.", result: "Persaingan jadi konflik terbuka.", score: 5 },
+          { text: "Atur kolaborasi posting bersama.", result: "Keduanya belajar kerja sama dan hasil lebih menarik.", score: 20 },
+          { text: "Hapus semua unggahan sampai suasana kondusif.", result: "Tim kecewa tapi reda.", score: 10 },
+          { text: "Beri penghargaan untuk yang terbaik.", result: "Satu pihak senang, lainnya merasa kalah.", score: 12 },
+          { text: "Buat proyek gabungan dengan tanggung jawab seimbang.", result: "Keduanya puas dan kompak kembali.", score: 18 }
+        ]
+      },
+      {
+        text: "MPK menemukan laporan keuangan OSIS tidak transparan.",
+        choices: [
+          { text: "Langsung laporkan ke kepala sekolah.", result: "Masalah cepat selesai tapi hubungan OSIS-MPK renggang.", score: 10 },
+          { text: "Ajak OSIS berdiskusi terbuka.", result: "Masalah selesai dengan damai dan transparansi meningkat.", score: 20 },
+          { text: "Abaikan karena bukan urusan utama.", result: "Kepercayaan publik menurun.", score: 5 },
+          { text: "Sebarkan isu di antara siswa.", result: "Masalah membesar dan citra rusak.", score: 2 },
+          { text: "Libatkan pembina sebagai mediator.", result: "Masalah terselesaikan dengan adil.", score: 15 }
+        ]
+      },
+      {
+        text: "Kamu dan temanmu sama-sama ingin jadi ketua panitia kegiatan besar.",
+        choices: [
+          { text: "Minta pembina memilih.", result: "Terpilih adil tapi suasana jadi canggung.", score: 12 },
+          { text: "Bersedia jadi wakil dengan tanggung jawab besar.", result: "Kerja sama berjalan harmonis dan sukses.", score: 20 },
+          { text: "Tetap bersaing keras hingga akhir.", result: "Hubungan retak tapi posisi didapat.", score: 8 },
+          { text: "Menolak jabatan sama sekali.", result: "Kamu kehilangan kesempatan berkembang.", score: 5 },
+          { text: "Usulkan kepemimpinan ganda berbasis peran.", result: "Inovatif dan menular ke tim lain.", score: 18 }
+        ]
+      },
+      {
+        text: "Guru pembina membuat keputusan yang tidak disetujui panitia.",
+        choices: [
+          { text: "Langsung menolak ide guru di rapat.", result: "Kamu terlihat berani tapi dianggap kurang sopan.", score: 6 },
+          { text: "Diskusikan secara pribadi dengan guru.", result: "Terjadi pemahaman dan solusi baru.", score: 20 },
+          { text: "Ikuti saja tanpa komentar.", result: "Masalah selesai cepat tapi tim kecewa.", score: 8 },
+          { text: "Kumpulkan pendapat tim lalu ajukan alternatif sopan.", result: "Guru menghargai inisiatifmu.", score: 18 },
+          { text: "Minta MPK memediasi.", result: "Masalah terselesaikan tapi butuh waktu.", score: 12 }
+        ]
+      },
+      {
+        text: "Ada anggota OSIS yang sering absen tanpa alasan.",
+        choices: [
+          { text: "Beri peringatan tertulis.", result: "Disiplin naik tapi suasana tegang.", score: 10 },
+          { text: "Ajak bicara empat mata.", result: "Masalah pribadi terungkap dan anggota jadi aktif lagi.", score: 20 },
+          { text: "Laporkan ke pembina.", result: "Efektif tapi kesan keras.", score: 12 },
+          { text: "Biarkan saja.", result: "Kedisiplinan tim menurun.", score: 4 },
+          { text: "Buat sistem absensi dengan poin reward.", result: "Motivasi tim meningkat.", score: 18 }
+        ]
+      },
+      {
+        text: "Acara OSIS bertepatan dengan kegiatan rohani sekolah.",
+        choices: [
+          { text: "Tetap jalankan acara.", result: "Sebagian peserta tidak hadir.", score: 5 },
+          { text: "Pindahkan acara ke tanggal lain.", result: "Semua pihak puas meski jadwal padat.", score: 20 },
+          { text: "Gabungkan acara dengan nuansa spiritual.", result: "Kreatif dan menginspirasi banyak siswa.", score: 18 },
+          { text: "Minta sekolah menyesuaikan jadwal rohani.", result: "Tidak disetujui guru.", score: 6 },
+          { text: "Tunda hingga waktu yang tepat.", result: "Persiapan jadi lebih matang.", score: 15 }
+        ]
+      },
+      {
+        text: "Dana sponsor tidak cukup menjelang acara besar.",
+        choices: [
+          { text: "Kurangi fasilitas acara.", result: "Kegiatan tetap jalan tapi kurang meriah.", score: 10 },
+          { text: "Cari sponsor tambahan.", result: "Kerja keras membuahkan hasil.", score: 20 },
+          { text: "Gunakan dana pribadi sementara.", result: "Beresiko tapi niat baik terlihat.", score: 12 },
+          { text: "Batalkan acara.", result: "Aman tapi mengecewakan.", score: 4 },
+          { text: "Ubah konsep agar hemat namun kreatif.", result: "Kegiatan jadi inspiratif.", score: 18 }
+        ]
+      },
+      {
+        text: "Panitia panik karena pembicara utama batal hadir 1 jam sebelum acara.",
+        choices: [
+          { text: "Segera hubungi pembicara cadangan.", result: "Acara tetap berjalan dengan lancar.", score: 20 },
+          { text: "Tunda acara.", result: "Peserta kecewa.", score: 6 },
+          { text: "Ambil alih sesi dan isi dengan diskusi OSIS.", result: "Acara jadi interaktif dan spontan.", score: 18 },
+          { text: "Minta guru menggantikan.", result: "Terselamatkan tapi kurang menarik.", score: 12 },
+          { text: "Biarkan tanpa pembicara.", result: "Peserta kecewa berat.", score: 2 }
+        ]
+      }
+    ];
+
+    let currentSituation = 0;
+    let score = 0;
+
+    function showSituation() {
+      const s = situations[currentSituation];
+      document.getElementById('progressBar').value = currentSituation + 1;
+      document.getElementById('situation').innerText = '🧩 ' + s.text;
+      const choicesDiv = document.getElementById('choices');
+      choicesDiv.innerHTML = '';
+      s.choices.forEach((choice, index) => {
+        const btn = document.createElement('button');
+        btn.innerText = choice.text;
+        btn.onclick = () => selectChoice(index);
+        choicesDiv.appendChild(btn);
+      });
+      document.getElementById('result').innerText = '';
+      document.getElementById('nextBtn').style.display = 'none';
+    }
+
+    function selectChoice(index) {
+      const s = situations[currentSituation];
+      const choice = s.choices[index];
+      document.getElementById('result').innerText = '📖 Hasil: ' + choice.result;
+      score += choice.score;
+      document.getElementById('score').innerText = score;
+      document.getElementById('choices').innerHTML = '';
+      document.getElementById('nextBtn').style.display = 'inline-block';
+    }
+
+    function nextSituation() {
+      currentSituation++;
+      if (currentSituation < situations.length) {
+        showSituation();
+      } else {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      document.getElementById('situation').innerText = '🏁 Permainan selesai!';
+      document.getElementById('choices').innerHTML = '';
+      document.getElementById('result').innerText = 'Total skor kepemimpinanmu: ' + score;
+      let feedback = '';
+      if (score >= 170) feedback = '🌟 Luar biasa! Kamu adalah pemimpin yang inspiratif, penuh empati, dan bijak dalam setiap keputusan.';
+      else if (score >= 120) feedback = '💪 Hebat! Kamu punya potensi besar menjadi pemimpin yang tangguh dan kolaboratif.';
+      else if (score >= 80) feedback = '👍 Cukup baik! Terus belajar mendengarkan dan mempertimbangkan semua pihak sebelum memutuskan.';
+      else feedback = '🧭 Perlu refleksi lagi. Latih kemampuan mendengar, berpikir strategis, dan berani mengambil keputusan sulit dengan empati.';
+      document.getElementById('scoreBoard').innerText = feedback + '\n\n✨ Saran: Lanjutkan dengan berdiskusi dengan teman OSIS-MPK tentang setiap skenario yang kamu alami di game ini. Refleksi membuat kepemimpinanmu makin matang!';
+      document.getElementById('nextBtn').style.display = 'none';
+    }
+
+    showSituation();
+  </script>
+</body>
+</html>
